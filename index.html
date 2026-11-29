@@ -2029,6 +2029,17 @@ html, body {
           }
         }
 
+        // 브라우저 고유 강사 식별자 (다른 사람의 저장 데이터와 내 데이터를 분리)
+        function getOrCreateClientId() {
+          let cid = localStorage.getItem('myClientId');
+          if (!cid) {
+            cid = 'inst_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36);
+            localStorage.setItem('myClientId', cid);
+          }
+          return cid;
+        }
+        const currentClientId = getOrCreateClientId();
+
         let toastTimeout = null;
         function showToast(message, isError = false) {
           if (!toast || !toastText) return;
@@ -2076,7 +2087,7 @@ html, body {
           renderDashboard();
         }
 
-        // Supabase 표(saved_regions)에서 저장된 줄들을 모두 불러와 화면에 표시
+        // Supabase 표(saved_regions)에서 저장된 줄들을 내 식별자(client_id) 기준으로 안전하게 불러와 화면에 표시
         async function fetchAndRenderHistory() {
           if (!historyList) return;
 
@@ -2085,20 +2096,41 @@ html, body {
             return;
           }
 
-          historyList.innerHTML = '<span class="history-empty">☁️ 서버에서 저장된 줄을 불러오는 중...</span>';
+          historyList.innerHTML = '<span class="history-empty">☁️ 내 저장 기록을 불러오는 중...</span>';
 
           try {
-            const { data, error } = await supabaseClient
+            // 1순위: 내 식별자(client_id)가 일치하는 내 저장 기록만 조회
+            let result = await supabaseClient
               .from('saved_regions')
-              .select('id, sido, sigungu, created_at')
+              .select('id, sido, sigungu, created_at, client_id')
+              .eq('client_id', currentClientId)
               .order('created_at', { ascending: false })
               .limit(10);
 
-            if (error) throw error;
+            // 테이블에 client_id 컬럼이 아직 없는 경우 전체 조회로 안전하게 대체
+            if (result.error && result.error.message && result.error.message.includes('client_id')) {
+              result = await supabaseClient
+                .from('saved_regions')
+                .select('id, sido, sigungu, created_at')
+                .order('created_at', { ascending: false })
+                .limit(10);
+            }
 
-            if (!data || data.length === 0) {
+            if (result.error) throw result.error;
+            const data = result.data || [];
+
+            if (data.length === 0) {
               if (historyCount) historyCount.textContent = '0';
-              historyList.innerHTML = '<span class="history-empty">아직 서버에 저장된 지역 기록이 없습니다. 위에서 지역을 고르고 [내 지역으로 저장]을 눌러보세요.</span>';
+              historyList.innerHTML = '<span class="history-empty">아직 내 저장 기록이 없습니다. 위에서 지역을 고르고 [내 지역으로 저장]을 눌러보세요.</span>';
+              
+              // 내 저장 기록이 서버에 없으면 로컬 백업 확인
+              const local = localStorage.getItem('myRegion');
+              if (local) {
+                try {
+                  const p = JSON.parse(local);
+                  if (p.sido) applyRegionSelection(p.sido, p.sigungu);
+                } catch (e) {}
+              }
               return;
             }
 
@@ -2132,7 +2164,7 @@ html, body {
               historyList.appendChild(item);
             });
 
-            // 가장 최근 저장된 첫 번째 줄로 화면 자동 세팅
+            // 내 최신 저장 기록으로 화면 자동 세팅 (남의 데이터로 덮어쓰지 않음)
             const latest = data[0];
             if (latest && latest.sido) {
               applyRegionSelection(latest.sido, latest.sigungu);
@@ -2145,7 +2177,7 @@ html, body {
           }
         }
 
-        // 초기 실행: 서버에서 저장된 기록 불러오기
+        // 초기 실행: 내 저장 기록 불러오기
         fetchAndRenderHistory();
 
         refreshHistoryBtn?.addEventListener('click', () => {
@@ -2180,7 +2212,7 @@ html, body {
           renderDashboard(); // 시/군/구 변경 시 즉시 대시보드 데이터 갱신
         });
 
-        // [내 지역으로 저장] 버튼 클릭 시 Supabase 표에 저장
+        // [내 지역으로 저장] 버튼 클릭 시 Supabase 표에 저장 (client_id 함께 저장)
         saveBtn?.addEventListener('click', async () => {
           const sido = sidoSelect.value;
           const sigungu = sigunguSelect.value;
@@ -2196,13 +2228,20 @@ html, body {
           saveBtn.textContent = '⏳ 저장 중...';
 
           try {
-            // Supabase saved_regions 테이블에 한 줄 추가
-            const { data, error } = await supabaseClient
+            // 1차 시도: 내 식별자(client_id)를 포함하여 저장
+            let insertRes = await supabaseClient
               .from('saved_regions')
-              .insert([{ sido: sido, sigungu: sigungu }]);
+              .insert([{ sido: sido, sigungu: sigungu, client_id: currentClientId }]);
 
-            if (error) {
-              throw error;
+            // 테이블에 client_id 컬럼이 아직 없는 경우 컬럼 제외하고 재시도
+            if (insertRes.error && insertRes.error.message && insertRes.error.message.includes('client_id')) {
+              insertRes = await supabaseClient
+                .from('saved_regions')
+                .insert([{ sido: sido, sigungu: sigungu }]);
+            }
+
+            if (insertRes.error) {
+              throw insertRes.error;
             }
 
             // 브라우저 백업 동기화
@@ -2214,7 +2253,7 @@ html, body {
 
             showToast(`내 지역이 Supabase 서버에 저장되었습니다. (${regionText})`, false);
 
-            // 방금 저장된 줄을 포함하여 화면 목록 즉시 갱신
+            // 내 기록 목록 즉시 갱신
             fetchAndRenderHistory();
           } catch (err) {
             console.error('Supabase 저장 실패:', err);
