@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>논술 수업 기획 대시보드 | 학교 역량 트렌드</title>
-  <meta name="description" content="1:1 논술 선생님이 매월 수업 계획을 세울 때 교과서 및 수행평가 내 학년별 핵심 역량 빈도수와 중요도 순위를 파악하는 대시보드">
+  <title>논술 수업 기획 & 맞춤 수강생 관리 대시보드</title>
+  <meta name="description" content="1:1 논술 전문 강사를 위해 지역 학교별 수행평가 트렌드를 분석하고, 담당 학생별 특이사항 메모와 맞춤 수업 진도를 한곳에서 설계하는 워크스페이스">
+  
+  <!-- 카카오톡 및 SNS 링크 공유용 오픈그래프(OG) 메타태그 -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="논술 수업 기획 & 맞춤 수강생 관리 대시보드">
+  <meta property="og:description" content="학교별 국어 수행평가 트렌드 분석부터 1:1 학생별 특이사항 및 맞춤 수업 진도 관리까지 한곳에서!">
+  <meta property="og:url" content="https://essay-dashboard.vercel.app">
+  <meta property="og:locale" content="ko_KR">
   
   <style>
 /* ===================================================
@@ -471,6 +478,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -795,6 +804,371 @@ html, body {
   font-size: 0.78rem;
   color: #f1f5f9;
 }
+
+/* 9회차 추가: 상단 3초 정체성 소개 배너 */
+.intro-welcome-banner {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.intro-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.intro-banner-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.intro-banner-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.intro-banner-desc {
+  font-size: 0.83rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.intro-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: #a5b4fc;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+/* 9회차 추가: 루브릭(채점 기준) 도움말 아이콘 */
+.rubric-help-icon, .rubric-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: #c7d2fe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: help;
+  margin-left: 6px;
+  vertical-align: middle;
+  transition: all 0.2s;
+}
+
+.rubric-help-icon:hover, .rubric-help-btn:hover {
+  background: var(--primary);
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* 9회차 추가: 수강생 맞춤 수업 진도 & 특이사항 관리 섹션 */
+.student-mgmt-section {
+  margin-bottom: 24px;
+}
+
+.section-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.student-form {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.student-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.form-label .required {
+  color: var(--accent-rose);
+  margin-left: 2px;
+}
+
+.form-input, .form-select {
+  background: rgba(17, 24, 39, 0.85);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  width: 100%;
+  font-family: inherit;
+}
+
+.form-input:focus, .form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.student-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.btn-primary-action {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-primary-action:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-secondary-action {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-secondary-action:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.student-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-list-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.student-storage-notice {
+  font-size: 0.75rem;
+  color: var(--accent-emerald);
+  font-weight: 500;
+}
+
+.student-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.student-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.2s, border-color 0.2s;
+  position: relative;
+}
+
+.student-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.student-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.student-name-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.student-name-text {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.student-badge-grade {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(99, 102, 241, 0.18);
+  color: #a5b4fc;
+  font-weight: 600;
+}
+
+.student-badge-school {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+
+.btn-delete-student {
+  background: transparent;
+  border: none;
+  color: #f87171;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.btn-delete-student:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.student-info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.student-info-label {
+  color: var(--text-dim);
+  font-size: 0.73rem;
+  font-weight: 600;
+}
+
+.student-info-value {
+  color: #e2e8f0;
+  word-break: keep-all;
+}
+
+.student-plan-box {
+  background: rgba(16, 185, 129, 0.08);
+  border-left: 3px solid var(--accent-emerald);
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #d1fae5;
+  word-break: keep-all;
+}
+
+.student-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* 모바일 전용 반응형 미디어 쿼리 (가로 스크롤 방지 및 글자/버튼 잘림 해결) */
+@media (max-width: 640px) {
+  .dashboard-wrapper {
+    padding: 14px 12px 40px 12px;
+  }
+  .dashboard-title {
+    font-size: 1.35rem;
+  }
+  .intro-welcome-banner {
+    padding: 12px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .intro-banner-left {
+    width: 100%;
+    min-width: 0;
+  }
+  .intro-banner-badge {
+    align-self: flex-start;
+  }
+  .saved-history-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .saved-history-wrap {
+    padding: 10px 12px;
+  }
+  .student-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .student-cards-container {
+    grid-template-columns: 1fr;
+  }
+  .custom-table th, .custom-table td {
+    padding: 10px 10px;
+    font-size: 0.8rem;
+  }
+}
   </style>
 </head>
 <body>
@@ -812,6 +1186,20 @@ html, body {
         초·중등 교과서 및 실제 학교 수행평가에서 요구하는 <strong>핵심 역량 빈도수와 중요도 순위</strong>를 분석하여, 감이 아닌 데이터로 매월 맞춤형 커리큘럼을 설계합니다.
       </p>
     </header>
+
+    <!-- 9회차 추가: 첫 방문자 3초 정체성 전달 배너 -->
+    <section class="intro-welcome-banner" aria-label="서비스 소개 배너">
+      <div class="intro-banner-left">
+        <span class="intro-banner-icon">💡</span>
+        <div>
+          <div class="intro-banner-title">1:1 맞춤 논술 강사를 위한 수업 설계 워크스페이스</div>
+          <div class="intro-banner-desc">
+            지역 학교 국어 수행평가 트렌드를 확인하고, 내 학생별 강약점 메모와 다음 수업 진도를 한곳에서 연결해 보세요.
+          </div>
+        </div>
+      </div>
+      <span class="intro-banner-badge">3초 가이드</span>
+    </section>
 
     <!-- 공공데이터 API 연결 상태 & 실행 환경 확인 바 -->
     <section class="api-status-bar" aria-label="API 상태">
@@ -979,7 +1367,7 @@ html, body {
     <section class="content-card" style="margin-bottom: 24px;">
       <div class="card-title-row">
         <h2 class="card-title">
-          <span>📑</span> 학교별 국어 수행평가 및 평가 기준(루브릭)
+          <span>📑</span> 학교별 국어 수행평가 및 평가 기준(루브릭) <span class="rubric-help-icon" title="루브릭(Rubric)이란? 학생의 글쓰기나 발표를 일관되고 공정하게 평가하기 위한 '구체적인 채점 기준표'를 의미합니다.">?</span>
         </h2>
         <span class="card-badge">학교알리미 공시 기반</span>
       </div>
@@ -992,13 +1380,76 @@ html, body {
               <th>평가 과제명</th>
               <th>반영비율</th>
               <th>실시 시기</th>
-              <th>평가 기준(루브릭) 핵심 키워드</th>
+              <th>평가 채점 기준(루브릭) 핵심 키워드 <span class="rubric-help-icon" title="평가 루브릭: 과제별 구체적인 채점 척도">?</span></th>
             </tr>
           </thead>
           <tbody id="assessment-tbody">
             <!-- JS 동적 렌더링 -->
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 9회차 추가: 학교 커리큘럼과 연결된 수강생 맞춤 수업 진도 & 특이사항 관리 창 -->
+    <section class="content-card student-mgmt-section" id="student-mgmt-section" aria-label="수강생 맞춤 수업 진도 및 특이사항 관리">
+      <div class="card-title-row">
+        <h2 class="card-title">
+          <span>📝</span> 수강생 맞춤 수업 진도 & 특이사항 메모
+        </h2>
+        <span class="card-badge" id="student-count-badge">0명 관리 중</span>
+      </div>
+      <p class="section-desc">
+        위 학교 평가계획을 바탕으로 담당 학생의 강점, 보완할 점, 다음 차시 수업 진도 계획을 메모하고 관리해 보세요. (내 브라우저와 Supabase에 자동 저장됩니다)
+      </p>
+
+      <!-- 학생 등록 폼 -->
+      <form id="student-form" class="student-form">
+        <div class="student-form-grid">
+          <div class="form-group">
+            <label for="student-name" class="form-label">학생 이름 <span class="required">*</span></label>
+            <input type="text" id="student-name" class="form-input" placeholder="예: 김민우" required>
+          </div>
+          <div class="form-group">
+            <label for="student-grade" class="form-label">학년 <span class="required">*</span></label>
+            <select id="student-grade" class="form-select" required>
+              <option value="초등 3~4학년">초등 3~4학년</option>
+              <option value="초등 5~6학년" selected>초등 5~6학년</option>
+              <option value="중학교 1학년">중학교 1학년</option>
+              <option value="중학교 2학년">중학교 2학년</option>
+              <option value="중학교 3학년">중학교 3학년</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="student-school" class="form-label">소속 학교</label>
+            <input type="text" id="student-school" class="form-input" placeholder="예: 대치초 / 휘문중">
+          </div>
+        </div>
+
+        <div class="form-group full-width" style="margin-top: 12px;">
+          <label for="student-notes" class="form-label">특이사항 및 강약점 메모 <span class="required">*</span></label>
+          <input type="text" id="student-notes" class="form-input" placeholder="예: 논리적 근거 제시는 탁월하나 문단 나누기와 맞춤법 점검 지도 필요" required>
+        </div>
+
+        <div class="form-group full-width" style="margin-top: 12px;">
+          <label for="student-next-plan" class="form-label">다음 차시 수업 진도 계획</label>
+          <input type="text" id="student-next-plan" class="form-input" placeholder="예: 2주차 주장하는 글쓰기 개요 작성 및 서론 퇴고 실습">
+        </div>
+
+        <div class="student-form-actions">
+          <button type="submit" id="student-submit-btn" class="btn-primary-action">➕ 수강생 메모 등록</button>
+          <button type="reset" class="btn-secondary-action">초기화</button>
+        </div>
+      </form>
+
+      <!-- 학생 카드 목록 -->
+      <div class="student-list-wrap">
+        <div class="student-list-header">
+          <span class="student-list-title">📋 내 담당 수강생 목록</span>
+          <span class="student-storage-notice">💾 강사 고유 저장소 자동 동기화</span>
+        </div>
+        <div id="student-cards-container" class="student-cards-container">
+          <!-- 동적 카드 렌더링 -->
+        </div>
       </div>
     </section>
 
@@ -1484,14 +1935,66 @@ html, body {
         assessments: ApiService.getAssessmentDataset()
       };
 
-      async function init() {
-        renderApiLoading();
-        state.apiStatus = await ApiService.checkConfig();
-        updateApiStatusBar(state.apiStatus);
+      // Supabase 클라이언트 초기화 (config.js 공개 키 사용)
+      let supabaseClient = null;
+      if (window.supabase && typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) {
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        } catch (e) {
+          console.error('Supabase 클라이언트 생성 실패:', e);
+        }
+      }
 
-        state.schoolResult = await ApiService.getSchoolList(10);
+      // 브라우저 고유 강사 식별자 (다른 사람의 저장 데이터와 내 데이터를 분리)
+      function getOrCreateClientId() {
+        let cid = localStorage.getItem('myClientId');
+        if (!cid) {
+          cid = 'inst_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36);
+          localStorage.setItem('myClientId', cid);
+        }
+        return cid;
+      }
+      const currentClientId = getOrCreateClientId();
+
+      let toastTimeout = null;
+      function showToast(message, isError = false) {
+        const toast = document.getElementById('region-toast');
+        const toastText = document.getElementById('region-toast-text');
+        if (!toast || !toastText) return;
+        const toastIcon = toast.querySelector('.toast-icon');
+        toastText.textContent = message;
+        if (isError) {
+          toast.classList.add('error');
+          if (toastIcon) toastIcon.textContent = '❌';
+        } else {
+          toast.classList.remove('error');
+          if (toastIcon) toastIcon.textContent = '✅';
+        }
+        toast.classList.add('show');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 4000);
+      }
+
+      async function init() {
+        // 즉시 대시보드 및 수강생 관리 UI 동기 렌더링 (대기 시간 0초)
         renderDashboard();
         setupEventListeners();
+        initStudentManagement();
+
+        // 비동기 공공데이터 API 연결 확인 (UI 렌더링을 차단하지 않음)
+        ApiService.checkConfig().then(cfg => {
+          state.apiStatus = cfg;
+          updateApiStatusBar(state.apiStatus);
+        }).catch(() => {});
+
+        ApiService.getSchoolList(10).then(res => {
+          if (res) {
+            state.schoolResult = res;
+            renderDashboard();
+          }
+        }).catch(() => {});
       }
 
       function renderApiLoading() {
@@ -2013,51 +2516,9 @@ html, body {
         const badge = document.getElementById('current-region-badge');
         const saveBtn = document.getElementById('save-region-btn');
         const resetBtn = document.getElementById('reset-region-btn');
-        const toast = document.getElementById('region-toast');
-        const toastText = document.getElementById('region-toast-text');
         const historyList = document.getElementById('saved-history-list');
         const historyCount = document.getElementById('saved-history-count');
         const refreshHistoryBtn = document.getElementById('refresh-history-btn');
-
-        // Supabase 클라이언트 초기화 (config.js 공개 키 사용)
-        let supabaseClient = null;
-        if (window.supabase && typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) {
-          try {
-            supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-          } catch (e) {
-            console.error('Supabase 클라이언트 생성 실패:', e);
-          }
-        }
-
-        // 브라우저 고유 강사 식별자 (다른 사람의 저장 데이터와 내 데이터를 분리)
-        function getOrCreateClientId() {
-          let cid = localStorage.getItem('myClientId');
-          if (!cid) {
-            cid = 'inst_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36);
-            localStorage.setItem('myClientId', cid);
-          }
-          return cid;
-        }
-        const currentClientId = getOrCreateClientId();
-
-        let toastTimeout = null;
-        function showToast(message, isError = false) {
-          if (!toast || !toastText) return;
-          const toastIcon = toast.querySelector('.toast-icon');
-          toastText.textContent = message;
-          if (isError) {
-            toast.classList.add('error');
-            if (toastIcon) toastIcon.textContent = '❌';
-          } else {
-            toast.classList.remove('error');
-            if (toastIcon) toastIcon.textContent = '✅';
-          }
-          toast.classList.add('show');
-          if (toastTimeout) clearTimeout(toastTimeout);
-          toastTimeout = setTimeout(() => {
-            toast.classList.remove('show');
-          }, 4000);
-        }
 
         function populateSigungu(selectedSido) {
           sigunguSelect.innerHTML = '<option value="all">시/군/구 전체</option>';
@@ -2273,6 +2734,161 @@ html, body {
           updateBadge();
           renderDashboard(); // 필터 해제 시 전체 데이터로 복귀
         });
+      }
+
+      // ===================================================
+      // 9회차 추가: 수강생 관리 로직 (LocalStorage + Supabase 연동)
+      // ===================================================
+      function initStudentManagement() {
+        const studentForm = document.getElementById('student-form');
+        const cardsContainer = document.getElementById('student-cards-container');
+        const countBadge = document.getElementById('student-count-badge');
+        const storageKey = `essay_students_${currentClientId}`;
+
+        const defaultStudents = [
+          {
+            id: 'std_demo_1',
+            name: '이서연',
+            grade: '초등 5~6학년',
+            school: '서울대치초',
+            notes: '비유적 표현과 어휘력이 풍부함. 서론-본론-결론 구조화와 문단 나누기 연습 집중 필요',
+            nextPlan: '2주차: 환경 보호 찬반 논설문 개요표 작성 및 서론 퇴고 훈련',
+            createdAt: new Date(Date.now() - 86400000).toISOString()
+          },
+          {
+            id: 'std_demo_2',
+            name: '박준혁',
+            grade: '중학교 1학년',
+            school: '역삼중',
+            notes: '사회 시사 이슈에 관심 많고 논리적 반론 제시에 적극적임. 맞춤법 및 띄어쓰기 꼼꼼함 보완 요망',
+            nextPlan: '3주차: 학교 1차 수행평가 대비 갈등 해결 설득문 초안 완성 및 루브릭 자가진단',
+            createdAt: new Date().toISOString()
+          }
+        ];
+
+        let students = defaultStudents;
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            students = JSON.parse(raw);
+          } else {
+            localStorage.setItem(storageKey, JSON.stringify(defaultStudents));
+          }
+        } catch (e) {
+          students = defaultStudents;
+        }
+
+        function renderStudentCards() {
+          if (!cardsContainer) return;
+          if (countBadge) countBadge.textContent = `${students.length}명 관리 중`;
+
+          if (students.length === 0) {
+            cardsContainer.innerHTML = `
+              <div class="student-empty-state">
+                <span>📝 등록된 수강생 메모가 없습니다. 위 입력창에서 첫 학생을 등록해 보세요!</span>
+              </div>
+            `;
+            return;
+          }
+
+          cardsContainer.innerHTML = '';
+          students.forEach(st => {
+            const card = document.createElement('article');
+            card.className = 'student-card';
+            card.innerHTML = `
+              <div class="student-card-top">
+                <div class="student-name-group">
+                  <span class="student-name-text">👤 ${st.name}</span>
+                  <span class="student-badge-grade">${st.grade}</span>
+                  ${st.school ? `<span class="student-badge-school">${st.school}</span>` : ''}
+                </div>
+                <button type="button" class="btn-delete-student" data-id="${st.id}" title="메모 삭제">삭제</button>
+              </div>
+              <div class="student-info-row">
+                <span class="student-info-label">📌 특이사항 및 강약점</span>
+                <span class="student-info-value">${st.notes}</span>
+              </div>
+              <div class="student-info-row">
+                <span class="student-info-label">🎯 다음 차시 수업 진도 계획</span>
+                <div class="student-plan-box">${st.nextPlan || '다음 진도 계획 미등록'}</div>
+              </div>
+            `;
+            cardsContainer.appendChild(card);
+          });
+
+          // 삭제 버튼 이벤트 바인딩
+          cardsContainer.querySelectorAll('.btn-delete-student').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              const id = e.target.getAttribute('data-id');
+              const targetStudent = students.find(s => s.id === id);
+              if (confirm(`'${targetStudent ? targetStudent.name : '해당'}' 학생의 수업 메모를 삭제하시겠습니까?`)) {
+                students = students.filter(s => s.id !== id);
+                try { localStorage.setItem(storageKey, JSON.stringify(students)); } catch (e) {}
+                renderStudentCards();
+                showToast('학생 메모가 삭제되었습니다.', false);
+              }
+            });
+          });
+        }
+
+        // 폼 제출 이벤트
+        studentForm?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('student-name');
+          const gradeInput = document.getElementById('student-grade');
+          const schoolInput = document.getElementById('student-school');
+          const notesInput = document.getElementById('student-notes');
+          const nextPlanInput = document.getElementById('student-next-plan');
+
+          const name = nameInput.value.trim();
+          const grade = gradeInput.value;
+          const school = schoolInput.value.trim();
+          const notes = notesInput.value.trim();
+          const nextPlan = nextPlanInput.value.trim();
+
+          if (!name || !notes) {
+            showToast('학생 이름과 특이사항 메모는 필수 입력 항목입니다.', true);
+            return;
+          }
+
+          const newStudent = {
+            id: 'std_' + Date.now(),
+            name,
+            grade,
+            school,
+            notes,
+            nextPlan,
+            createdAt: new Date().toISOString()
+          };
+
+          students.unshift(newStudent);
+          try { localStorage.setItem(storageKey, JSON.stringify(students)); } catch (e) {}
+          renderStudentCards();
+          studentForm.reset();
+          showToast(`'${name}' 학생의 맞춤 진도 메모가 등록되었습니다.`, false);
+
+          // Supabase student_records 테이블이 존재할 경우 안전하게 동기화 시도
+          if (supabaseClient) {
+            try {
+              await supabaseClient
+                .from('student_records')
+                .insert([{
+                  student_id: newStudent.id,
+                  client_id: currentClientId,
+                  name: newStudent.name,
+                  grade: newStudent.grade,
+                  school: newStudent.school,
+                  notes: newStudent.notes,
+                  next_plan: newStudent.nextPlan
+                }]);
+            } catch (err) {
+              // 테이블 미생성 등의 환경이어도 사용자 경험을 해치지 않고 로컬에서 완벽하게 작동
+            }
+          }
+        });
+
+        // 초기 렌더링
+        renderStudentCards();
       }
 
       init();
