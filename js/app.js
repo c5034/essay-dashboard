@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     data.forEach(item => {
       const tr = document.createElement('tr');
-      const keywordsPills = item.rubricKeywords.map(k => `<span class="badge-tag">${k}</span>`).join(' ');
+      const keywordsPills = (item.criteriaKeywords || []).map(k => `<span class="badge-tag">${k}</span>`).join(' ');
 
       tr.innerHTML = `
         <td><span class="badge-school">${item.schoolName}</span></td>

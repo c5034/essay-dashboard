@@ -1,4 +1,4 @@
-// ===================================================
+﻿// ===================================================
 // API 통신 모듈 (js/api.js)
 // .env 환경변수를 서버 사이드에서 안전하게 처리하며
 // 화면 코드에는 어떠한 API 키도 하드코딩하지 않습니다.
@@ -79,7 +79,7 @@ const ApiService = {
         taskTitle: '주제 중심 비판적 서평 쓰기',
         weight: '25%',
         period: '4월 / 10월',
-        rubricKeywords: ['논리적 근거 제시', '비판적 사고력', '표현의 타당성'],
+        criteriaKeywords: ['논리적 근거 제시', '비판적 사고력', '표현의 타당성'],
         primaryCompetency: '비판적·창의적 사고',
         secondaryCompetency: '협력적 소통'
       },
@@ -91,7 +91,7 @@ const ApiService = {
         taskTitle: '사회적 쟁점 찬반 논술문 작성',
         weight: '30%',
         period: '5월 / 11월',
-        rubricKeywords: ['반박 구성력', '지식정보 활용', '문단 구조화'],
+        criteriaKeywords: ['반박 구성력', '지식정보 활용', '문단 구조화'],
         primaryCompetency: '지식정보처리',
         secondaryCompetency: '비판적·창의적 사고'
       },
@@ -103,7 +103,7 @@ const ApiService = {
         taskTitle: '책 속 주인공에게 공감하는 편지글 쓰기',
         weight: '20%',
         period: '4월 / 9월',
-        rubricKeywords: ['공감적 이해', '심미적 감성', '문장 호응'],
+        criteriaKeywords: ['공감적 이해', '심미적 감성', '문장 호응'],
         primaryCompetency: '심미적 감성',
         secondaryCompetency: '협력적 소통'
       },
@@ -115,7 +115,7 @@ const ApiService = {
         taskTitle: '정보 전달 목적의 설명문 쓰기',
         weight: '20%',
         period: '5월 / 10월',
-        rubricKeywords: ['자료 조직화', '핵심 정보 요약', '객관적 어휘'],
+        criteriaKeywords: ['자료 조직화', '핵심 정보 요약', '객관적 어휘'],
         primaryCompetency: '지식정보처리',
         secondaryCompetency: '자기관리'
       },
@@ -127,7 +127,7 @@ const ApiService = {
         taskTitle: '경험한 일에 대한 생각과 느낌 쓰기',
         weight: '15%',
         period: '4월 / 11월',
-        rubricKeywords: ['경험 서술력', '어휘 다양성', '문장 부호'],
+        criteriaKeywords: ['경험 서술력', '어휘 다양성', '문장 부호'],
         primaryCompetency: '협력적 소통',
         secondaryCompetency: '심미적 감성'
       },
@@ -139,7 +139,7 @@ const ApiService = {
         taskTitle: '이야기 이어쓰기 및 상상 글짓기',
         weight: '15%',
         period: '5월 / 10월',
-        rubricKeywords: ['상상력', '문맥 연결', '기초 표현력'],
+        criteriaKeywords: ['상상력', '문맥 연결', '기초 표현력'],
         primaryCompetency: '비판적·창의적 사고',
         secondaryCompetency: '심미적 감성'
       },
@@ -151,7 +151,7 @@ const ApiService = {
         taskTitle: '고전 읽고 현대적 가치 재해석 에세이',
         weight: '30%',
         period: '5월 / 10월',
-        rubricKeywords: ['비판적 시각', '자기 관점 정립', '심층 논거'],
+        criteriaKeywords: ['비판적 시각', '자기 관점 정립', '심층 논거'],
         primaryCompetency: '비판적·창의적 사고',
         secondaryCompetency: '공동체 역량'
       }
