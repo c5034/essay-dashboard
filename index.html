@@ -950,6 +950,122 @@ html, body {
   box-shadow: 0 0 0 2px var(--primary-light);
 }
 
+.school-picker-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.school-picker-input-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.school-picker-input-row .form-input {
+  padding-right: 34px;
+}
+
+.school-picker-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.school-picker-toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.school-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: #0f172a;
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  border-radius: var(--radius-sm);
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  display: none;
+}
+
+.school-dropdown.open {
+  display: block;
+}
+
+.school-dropdown-header {
+  padding: 6px 10px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.school-option-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 8px 10px;
+  color: #f1f5f9;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background 0.15s;
+}
+
+.school-option-btn:last-child {
+  border-bottom: none;
+}
+
+.school-option-btn:hover,
+.school-option-btn.active {
+  background: rgba(99, 102, 241, 0.22);
+}
+
+.school-option-match {
+  color: #a5b4fc;
+  font-weight: 700;
+}
+
+.school-option-meta {
+  font-size: 0.71rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.school-dropdown-empty {
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
 .student-form-actions {
   display: flex;
   gap: 10px;
@@ -1463,7 +1579,13 @@ html, body {
           </div>
           <div class="form-group">
             <label for="student-school" class="form-label">소속 학교</label>
-            <input type="text" id="student-school" class="form-input" placeholder="예: 대치초 / 휘문중">
+            <div class="school-picker-wrap" id="school-picker-wrap">
+              <div class="school-picker-input-row">
+                <input type="text" id="student-school" class="form-input" placeholder="학교명 일부 검색 또는 선택 (예: 대치)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="student-school-dropdown">
+                <button type="button" id="student-school-toggle" class="school-picker-toggle" title="학교 목록 열기" aria-label="학교 목록 열기">▾</button>
+              </div>
+              <div id="student-school-dropdown" class="school-dropdown" role="listbox" aria-label="학교 검색 후보 목록"></div>
+            </div>
           </div>
         </div>
 
@@ -3111,6 +3233,199 @@ html, body {
             }
           }
         });
+
+        function setupSchoolPicker() {
+          const wrap = document.getElementById('school-picker-wrap');
+          const dropdown = document.getElementById('student-school-dropdown');
+          const toggleBtn = document.getElementById('student-school-toggle');
+          if (!wrap || !schoolInput || !dropdown) return;
+
+          let activeIndex = -1;
+          let currentCandidates = [];
+          let searchSeq = 0;
+          let neisDebounce = null;
+          const neisCache = new Map();
+
+          function buildLocalCatalog() {
+            const seen = new Set();
+            const list = [];
+
+            // 1순위: 현재 화면에 선택된 지역(또는 학년 필터)의 학교들
+            getFilteredData().forEach(item => {
+              if (item.schoolName && !seen.has(item.schoolName)) {
+                seen.add(item.schoolName);
+                list.push({
+                  name: item.schoolName,
+                  meta: state.selectedSido === 'all' ? `${item.sido} ${item.sigungu}` : `${item.sigungu} · ${item.grade}`
+                });
+              }
+            });
+
+            // 2순위: 전국 주요 실존 학교 사전 전체
+            Object.entries(districtRealSchools).forEach(([district, names]) => {
+              names.forEach(name => {
+                if (!seen.has(name)) {
+                  seen.add(name);
+                  list.push({ name, meta: district });
+                }
+              });
+            });
+
+            return list;
+          }
+
+          function highlightKeyword(text, query) {
+            if (!query) return escapeHtml(text);
+            const idx = text.toLowerCase().indexOf(query.toLowerCase());
+            if (idx === -1) return escapeHtml(text);
+            const before = escapeHtml(text.slice(0, idx));
+            const match = escapeHtml(text.slice(idx, idx + query.length));
+            const after = escapeHtml(text.slice(idx + query.length));
+            return `${before}<span class="school-option-match">${match}</span>${after}`;
+          }
+
+          function renderDropdown(candidates, query, isLoadingRemote = false) {
+            currentCandidates = candidates;
+            activeIndex = -1;
+
+            const headerText = query
+              ? `'${escapeHtml(query)}' 포함 학교 후보 (${candidates.length}건)`
+              : '추천 학교 목록 (일부 입력 시 전국 검색)';
+
+            let html = `<div class="school-dropdown-header"><span>${headerText}</span><span>${isLoadingRemote ? '전국 검색 중...' : '선택/입력'}</span></div>`;
+
+            if (candidates.length === 0) {
+              html += `<div class="school-dropdown-empty">${isLoadingRemote ? '전국 학교 목록에서 찾는 중...' : '일치하는 후보가 없습니다. 입력하신 학교명 그대로 등록/수정할 수 있습니다.'}</div>`;
+            } else {
+              html += candidates.map((c, idx) => `
+                <button type="button" class="school-option-btn" data-index="${idx}" role="option">
+                  <span>${highlightKeyword(c.name, query)}</span>
+                  <span class="school-option-meta">${escapeHtml(c.meta)}</span>
+                </button>
+              `).join('');
+            }
+
+            dropdown.innerHTML = html;
+            dropdown.classList.add('open');
+            schoolInput.setAttribute('aria-expanded', 'true');
+
+            dropdown.querySelectorAll('.school-option-btn').forEach(btn => {
+              btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const i = Number(btn.getAttribute('data-index'));
+                const picked = currentCandidates[i];
+                if (picked) {
+                  schoolInput.value = picked.name;
+                  closeDropdown();
+                }
+              });
+            });
+          }
+
+          function closeDropdown() {
+            dropdown.classList.remove('open');
+            schoolInput.setAttribute('aria-expanded', 'false');
+            activeIndex = -1;
+          }
+
+          async function fetchNeisSchools(query) {
+            if (neisCache.has(query)) return neisCache.get(query);
+            try {
+              const url = `https://open.neis.go.kr/hub/schoolInfo?Type=json&pIndex=1&pSize=8&SCHUL_NM=${encodeURIComponent(query)}`;
+              const res = await fetch(url);
+              if (!res.ok) return [];
+              const json = await res.json();
+              const rows = json?.schoolInfo?.[1]?.row || [];
+              const mapped = rows.map(r => ({
+                name: r.SCHUL_NM,
+                meta: `${r.LCTN_SC_NM || r.ATPT_OFCDC_SC_NM || ''} · ${r.SCHUL_KND_SC_NM || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, '')
+              })).filter(r => r.name);
+              neisCache.set(query, mapped);
+              return mapped;
+            } catch (e) {
+              return [];
+            }
+          }
+
+          function updateSuggestions(forceOpen = true) {
+            if (!forceOpen) return;
+            const q = schoolInput.value.trim();
+            const catalog = buildLocalCatalog();
+
+            let localMatches;
+            if (!q) {
+              localMatches = catalog.slice(0, 10);
+            } else {
+              const lowerQ = q.toLowerCase();
+              localMatches = catalog.filter(item => item.name.toLowerCase().includes(lowerQ)).slice(0, 12);
+            }
+
+            const seq = ++searchSeq;
+            const shouldQueryNeis = q.length >= 2;
+            renderDropdown(localMatches, q, shouldQueryNeis);
+
+            if (neisDebounce) clearTimeout(neisDebounce);
+            if (shouldQueryNeis) {
+              neisDebounce = setTimeout(async () => {
+                const remoteMatches = await fetchNeisSchools(q);
+                if (seq !== searchSeq || !dropdown.classList.contains('open')) return;
+
+                const seen = new Set(localMatches.map(m => m.name));
+                const merged = [...localMatches];
+                remoteMatches.forEach(rm => {
+                  if (!seen.has(rm.name)) {
+                    seen.add(rm.name);
+                    merged.push(rm);
+                  }
+                });
+                renderDropdown(merged.slice(0, 15), q, false);
+              }, 220);
+            }
+          }
+
+          schoolInput.addEventListener('focus', () => updateSuggestions(true));
+          schoolInput.addEventListener('input', () => updateSuggestions(true));
+
+          toggleBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (dropdown.classList.contains('open')) {
+              closeDropdown();
+            } else {
+              schoolInput.focus();
+              updateSuggestions(true);
+            }
+          });
+
+          schoolInput.addEventListener('keydown', (e) => {
+            if (!dropdown.classList.contains('open')) return;
+            const items = dropdown.querySelectorAll('.school-option-btn');
+            if (e.key === 'ArrowDown' && items.length > 0) {
+              e.preventDefault();
+              activeIndex = (activeIndex + 1) % items.length;
+              items.forEach((el, idx) => el.classList.toggle('active', idx === activeIndex));
+              items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'ArrowUp' && items.length > 0) {
+              e.preventDefault();
+              activeIndex = (activeIndex - 1 + items.length) % items.length;
+              items.forEach((el, idx) => el.classList.toggle('active', idx === activeIndex));
+              items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter' && activeIndex >= 0 && currentCandidates[activeIndex]) {
+              e.preventDefault();
+              schoolInput.value = currentCandidates[activeIndex].name;
+              closeDropdown();
+            } else if (e.key === 'Escape') {
+              closeDropdown();
+            }
+          });
+
+          document.addEventListener('click', (e) => {
+            if (!wrap.contains(e.target)) {
+              closeDropdown();
+            }
+          });
+        }
+
+        setupSchoolPicker();
 
         // 초기 렌더링
         renderStudentCards();
