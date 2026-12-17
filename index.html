@@ -1361,17 +1361,6 @@ html, body {
         <span class="toast-icon">✅</span>
         <span id="region-toast-text">내 지역으로 저장되었습니다.</span>
       </div>
-
-      <!-- Supabase 서버에 저장된 내 지역 기록 영역 -->
-      <div id="saved-history-wrap" class="saved-history-wrap">
-        <div class="saved-history-header">
-          <span class="saved-history-title">☁️ Supabase에 저장된 기록 (<span id="saved-history-count">0</span>건)</span>
-          <button type="button" id="refresh-history-btn" class="btn-refresh-history" title="새로고침">🔄 기록 새로고침</button>
-        </div>
-        <div id="saved-history-list" class="saved-history-list">
-          <span class="history-empty">서버에서 저장된 기록을 불러오는 중...</span>
-        </div>
-      </div>
     </section>
 
     <!-- 학년 선택 필터 바 -->
@@ -2774,44 +2763,26 @@ html, body {
           throw new Error('Supabase 설정이 없습니다.');
         }
 
-        // Supabase 표(saved_regions)에서 저장된 기록을 불러오고, 실패 시 로컬 저장소로 안전하게 복원
-        async function fetchAndRenderHistory(autoApplyLatest = true) {
-          if (!historyList) return;
-          historyList.innerHTML = '<span class="history-empty">☁️ 내 저장 기록을 불러오는 중...</span>';
+        // 대시보드에는 기록 목록을 띄우지 않고, 저장된 기본 지역만 조용히 복원
+        async function restoreSavedRegionSilently() {
+          const localList = getLocalRegionHistory();
+          if (localList.length > 0 && localList[0].sido) {
+            applyRegionSelection(localList[0].sido, localList[0].sigungu);
+            return;
+          }
 
           try {
             const data = await querySavedRegionsFromServer();
-            if (data.length === 0) {
-              const localList = getLocalRegionHistory();
-              if (localList.length > 0) {
-                renderHistoryItems(localList, { autoApplyLatest });
-              } else {
-                renderHistoryItems([], { autoApplyLatest: false });
-              }
-              return;
+            if (data && data.length > 0 && data[0].sido) {
+              applyRegionSelection(data[0].sido, data[0].sigungu);
             }
-            renderHistoryItems(data, { autoApplyLatest });
           } catch (err) {
-            console.warn('Supabase 기록 조회 실패, 로컬 저장소로 대체:', err);
-            const localList = getLocalRegionHistory();
-            if (localList.length > 0) {
-              renderHistoryItems(localList, {
-                autoApplyLatest,
-                noticeHtml: '<span style="color:#fbbf24;">⚠️ 서버 연결이 일시적으로 불안정해 내 브라우저 저장 기록을 표시합니다.</span>'
-              });
-            } else {
-              if (historyCount) historyCount.textContent = '0';
-              historyList.innerHTML = '<span class="history-empty" style="color: #fbbf24;">⚠️ 서버 연결이 원활하지 않습니다. 지역을 저장하면 이 브라우저에 우선 안전하게 보관됩니다.</span>';
-            }
+            // 서버 연결 실패 시 기본 전체 지역 유지
           }
         }
 
-        // 초기 실행: 내 저장 기록 불러오기
-        fetchAndRenderHistory(true);
-
-        refreshHistoryBtn?.addEventListener('click', () => {
-          fetchAndRenderHistory(false);
-        });
+        // 초기 실행: 저장된 지역 조용히 복원
+        restoreSavedRegionSilently();
 
         function updateBadge() {
           if (!badge || !sidoSelect || !sigunguSelect) return;
@@ -2856,16 +2827,10 @@ html, body {
 
           try {
             await insertSavedRegionToServer(sido, sigungu);
-            showToast(`내 지역이 Supabase 서버에 저장되었습니다. (${regionText})`, false);
-            await fetchAndRenderHistory(false);
+            showToast(`내 지역이 저장되었습니다. (${regionText})`, false);
           } catch (err) {
             console.warn('Supabase 저장 실패, 브라우저 저장 유지:', err);
-            const localList = getLocalRegionHistory();
-            renderHistoryItems(localList, {
-              autoApplyLatest: false,
-              noticeHtml: '<span style="color:#fbbf24;">⚠️ 서버 연결이 불안정해 이 브라우저에 먼저 저장했습니다. (잠시 후 새로고침해 보세요)</span>'
-            });
-            showToast(`내 브라우저에 저장되었습니다. (${regionText} · 서버 연결 대기 중)`, false);
+            showToast(`내 브라우저에 저장되었습니다. (${regionText})`, false);
           } finally {
             saveBtn.disabled = false;
             saveBtn.textContent = originalText;
