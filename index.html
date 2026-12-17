@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
@@ -1037,6 +1037,54 @@ html, body {
   border-color: rgba(99, 102, 241, 0.4);
 }
 
+.student-card.editing {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+}
+
+.student-edit-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.student-edit-banner.active {
+  display: flex;
+}
+
+.student-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.btn-edit-student {
+  background: transparent;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #a5b4fc;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 4px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-edit-student:hover {
+  background: rgba(99, 102, 241, 0.2);
+  color: #ffffff;
+}
+
 .student-card-top {
   display: flex;
   justify-content: space-between;
@@ -1402,8 +1450,11 @@ html, body {
         위 학교 평가계획을 바탕으로 담당 학생의 강점, 보완할 점, 다음 차시 수업 진도 계획을 메모하고 관리해 보세요. (내 브라우저와 Supabase에 자동 저장됩니다)
       </p>
 
-      <!-- 학생 등록 폼 -->
+      <!-- 학생 등록 / 수정 폼 -->
       <form id="student-form" class="student-form">
+        <div id="student-edit-banner" class="student-edit-banner" role="status" aria-live="polite">
+          <span id="student-edit-banner-text">✏️ 수강생 정보를 수정하고 있습니다.</span>
+        </div>
         <div class="student-form-grid">
           <div class="form-group">
             <label for="student-name" class="form-label">학생 이름 <span class="required">*</span></label>
@@ -1437,7 +1488,7 @@ html, body {
 
         <div class="student-form-actions">
           <button type="submit" id="student-submit-btn" class="btn-primary-action">➕ 수강생 메모 등록</button>
-          <button type="reset" class="btn-secondary-action">초기화</button>
+          <button type="reset" id="student-reset-btn" class="btn-secondary-action">초기화</button>
         </div>
       </form>
 
@@ -2836,7 +2887,27 @@ html, body {
         const studentForm = document.getElementById('student-form');
         const cardsContainer = document.getElementById('student-cards-container');
         const countBadge = document.getElementById('student-count-badge');
+        const submitBtn = document.getElementById('student-submit-btn');
+        const resetBtn = document.getElementById('student-reset-btn');
+        const editBanner = document.getElementById('student-edit-banner');
+        const editBannerText = document.getElementById('student-edit-banner-text');
+        const nameInput = document.getElementById('student-name');
+        const gradeInput = document.getElementById('student-grade');
+        const schoolInput = document.getElementById('student-school');
+        const notesInput = document.getElementById('student-notes');
+        const nextPlanInput = document.getElementById('student-next-plan');
         const storageKey = `essay_students_${currentClientId}`;
+
+        let editingStudentId = null;
+
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
 
         const defaultStudents = [
           {
@@ -2871,6 +2942,43 @@ html, body {
           students = defaultStudents;
         }
 
+        function saveStudentsToLocal() {
+          try { localStorage.setItem(storageKey, JSON.stringify(students)); } catch (e) {}
+        }
+
+        function exitEditMode(shouldResetForm = true) {
+          editingStudentId = null;
+          if (editBanner) editBanner.classList.remove('active');
+          if (submitBtn) submitBtn.textContent = '➕ 수강생 메모 등록';
+          if (resetBtn) resetBtn.textContent = '초기화';
+          if (shouldResetForm && studentForm) studentForm.reset();
+        }
+
+        function startEditStudent(id) {
+          const target = students.find(s => s.id === id);
+          if (!target) return;
+
+          editingStudentId = id;
+          if (nameInput) nameInput.value = target.name || '';
+          if (gradeInput) gradeInput.value = target.grade || '초등 5~6학년';
+          if (schoolInput) schoolInput.value = target.school || '';
+          if (notesInput) notesInput.value = target.notes || '';
+          if (nextPlanInput) nextPlanInput.value = target.nextPlan || '';
+
+          if (editBanner && editBannerText) {
+            editBannerText.textContent = `✏️ '${target.name}' 학생 정보 수정 중 (소속 학교·학년·강약점·진도를 고친 뒤 저장하세요)`;
+            editBanner.classList.add('active');
+          }
+          if (submitBtn) submitBtn.textContent = '💾 수정 내용 저장';
+          if (resetBtn) resetBtn.textContent = '수정 취소';
+
+          renderStudentCards();
+          studentForm?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => {
+            notesInput?.focus();
+          }, 150);
+        }
+
         function renderStudentCards() {
           if (!cardsContainer) return;
           if (countBadge) countBadge.textContent = `${students.length}명 관리 중`;
@@ -2887,36 +2995,50 @@ html, body {
           cardsContainer.innerHTML = '';
           students.forEach(st => {
             const card = document.createElement('article');
-            card.className = 'student-card';
+            card.className = `student-card${editingStudentId === st.id ? ' editing' : ''}`;
             card.innerHTML = `
               <div class="student-card-top">
                 <div class="student-name-group">
-                  <span class="student-name-text">👤 ${st.name}</span>
-                  <span class="student-badge-grade">${st.grade}</span>
-                  ${st.school ? `<span class="student-badge-school">${st.school}</span>` : ''}
+                  <span class="student-name-text">👤 ${escapeHtml(st.name)}</span>
+                  <span class="student-badge-grade">${escapeHtml(st.grade)}</span>
+                  ${st.school ? `<span class="student-badge-school">${escapeHtml(st.school)}</span>` : ''}
                 </div>
-                <button type="button" class="btn-delete-student" data-id="${st.id}" title="메모 삭제">삭제</button>
+                <div class="student-card-actions">
+                  <button type="button" class="btn-edit-student" data-id="${escapeHtml(st.id)}" title="학생 정보 수정">수정</button>
+                  <button type="button" class="btn-delete-student" data-id="${escapeHtml(st.id)}" title="메모 삭제">삭제</button>
+                </div>
               </div>
               <div class="student-info-row">
                 <span class="student-info-label">📌 특이사항 및 강약점</span>
-                <span class="student-info-value">${st.notes}</span>
+                <span class="student-info-value">${escapeHtml(st.notes)}</span>
               </div>
               <div class="student-info-row">
                 <span class="student-info-label">🎯 다음 차시 수업 진도 계획</span>
-                <div class="student-plan-box">${st.nextPlan || '다음 진도 계획 미등록'}</div>
+                <div class="student-plan-box">${escapeHtml(st.nextPlan) || '다음 진도 계획 미등록'}</div>
               </div>
             `;
             cardsContainer.appendChild(card);
           });
 
+          // 수정 버튼 이벤트 바인딩
+          cardsContainer.querySelectorAll('.btn-edit-student').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              const id = e.currentTarget.getAttribute('data-id');
+              startEditStudent(id);
+            });
+          });
+
           // 삭제 버튼 이벤트 바인딩
           cardsContainer.querySelectorAll('.btn-delete-student').forEach(btn => {
             btn.addEventListener('click', (e) => {
-              const id = e.target.getAttribute('data-id');
+              const id = e.currentTarget.getAttribute('data-id');
               const targetStudent = students.find(s => s.id === id);
               if (confirm(`'${targetStudent ? targetStudent.name : '해당'}' 학생의 수업 메모를 삭제하시겠습니까?`)) {
                 students = students.filter(s => s.id !== id);
-                try { localStorage.setItem(storageKey, JSON.stringify(students)); } catch (e) {}
+                saveStudentsToLocal();
+                if (editingStudentId === id) {
+                  exitEditMode(true);
+                }
                 renderStudentCards();
                 showToast('학생 메모가 삭제되었습니다.', false);
               }
@@ -2924,14 +3046,19 @@ html, body {
           });
         }
 
-        // 폼 제출 이벤트
+        // 초기화 / 수정 취소 버튼 이벤트
+        resetBtn?.addEventListener('click', (e) => {
+          if (editingStudentId) {
+            e.preventDefault();
+            exitEditMode(true);
+            renderStudentCards();
+            showToast('수정이 취소되었습니다.', false);
+          }
+        });
+
+        // 폼 제출 이벤트 (신규 등록 & 수정 통합)
         studentForm?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const nameInput = document.getElementById('student-name');
-          const gradeInput = document.getElementById('student-grade');
-          const schoolInput = document.getElementById('student-school');
-          const notesInput = document.getElementById('student-notes');
-          const nextPlanInput = document.getElementById('student-next-plan');
 
           const name = nameInput.value.trim();
           const grade = gradeInput.value;
@@ -2942,6 +3069,44 @@ html, body {
           if (!name || !notes) {
             showToast('학생 이름과 특이사항 메모는 필수 입력 항목입니다.', true);
             return;
+          }
+
+          if (editingStudentId) {
+            const idx = students.findIndex(s => s.id === editingStudentId);
+            if (idx !== -1) {
+              const updatedStudent = {
+                ...students[idx],
+                name,
+                grade,
+                school,
+                notes,
+                nextPlan,
+                updatedAt: new Date().toISOString()
+              };
+              students[idx] = updatedStudent;
+              saveStudentsToLocal();
+              exitEditMode(true);
+              renderStudentCards();
+              showToast(`'${name}' 학생 정보가 수정되었습니다.`, false);
+
+              if (supabaseClient) {
+                try {
+                  await supabaseClient
+                    .from('student_records')
+                    .update({
+                      name: updatedStudent.name,
+                      grade: updatedStudent.grade,
+                      school: updatedStudent.school,
+                      notes: updatedStudent.notes,
+                      next_plan: updatedStudent.nextPlan
+                    })
+                    .eq('student_id', updatedStudent.id)
+                    .eq('client_id', currentClientId);
+                } catch (err) {}
+              }
+              return;
+            }
+            exitEditMode(false);
           }
 
           const newStudent = {
@@ -2955,7 +3120,7 @@ html, body {
           };
 
           students.unshift(newStudent);
-          try { localStorage.setItem(storageKey, JSON.stringify(students)); } catch (e) {}
+          saveStudentsToLocal();
           renderStudentCards();
           studentForm.reset();
           showToast(`'${name}' 학생의 맞춤 진도 메모가 등록되었습니다.`, false);
